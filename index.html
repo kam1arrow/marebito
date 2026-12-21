@@ -6,6 +6,13 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>秘密の暗号文を読み解け！！</title>
+    <meta name="description" content="英語で埋めて、黄色いマスを順番に読め。クロスワードを解いて、秘密の暗号文を読み解こう。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="秘密の暗号文を読み解け！！" />
+    <meta property="og:description" content="英語で埋めて、黄色いマスを順番に読め。クロスワードを解いて、秘密の暗号文を読み解こう。" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="秘密の暗号文を読み解け！！" />
+    <meta name="twitter:description" content="英語で埋めて、黄色いマスを順番に読め。クロスワードを解いて、秘密の暗号文を読み解こう。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet" />
@@ -370,8 +377,8 @@
         <div class="board" id="board" role="grid" aria-label="クロスワードのマス目"></div>
 
         <div class="win-banner" id="winBanner" role="status">
-          <div class="win-phrase">SHIBAKEN IS BACK!</div>
-          <div class="win-sub">やったね、完成！ 柴犬、帰ってきた。</div>
+          <div class="win-phrase" id="winPhrase"></div>
+          <div class="win-sub" id="winSub"></div>
         </div>
 
         <div class="controls">
@@ -395,9 +402,9 @@
         var ROWS = 9, COLS = 10;
 
         // 10 related words (MAREBITO, ELFMN, AFEELA, XPERIA, PSN,
-        // WALKMAN, TRINITRON, TOIO, AIBO, MOCOPI) plus only 9 general
-        // English filler words (REC, BAR, ONE, SAME, BOOK, THANK, HER,
-        // NOW, BROWN) on a 9x10 board. SONY and ALPHA are not used.
+        // WALKMAN, TRINITRON, TOIO, AIBO, MOCOPI) plus only 9 filler
+        // words (REC, BAR, ONE, SAML, BOOK, SHARE, HDR, RAW, BROWN)
+        // on a 9x10 board. SONY and ALPHA are not used.
         // 68 of 90 cells are filled. Each word may carry a `note`: a
         // small, faint aside shown after the clue text.
         // Filler swaps that keep every crossing and extract letter:
@@ -405,6 +412,16 @@
         // BAT -> BAR (soundbar), OLD -> ONE (the "1" of ELF-MN1), and
         // HEN -> HER, which forces SNOWY -> BROWN (Shiba-dog colour)
         // because HER's last letter crosses that across word.
+        // The last plain-English fillers were then made Sony-flavoured
+        // without touching any other word: THANK -> SHARE (the
+        // DualShock 4 SHARE button), HER -> HDR (Handycam model
+        // prefix), NOW -> RAW (alpha RAW shooting) — the three share
+        // free letters, so they swap together. BOOK (? + AIBO's O +
+        // MOCOPI's O + extract K) is pinned by its crossings, so only
+        // its clue turned Sony via the Reader e-book. SAML keeps the
+        // pinned S + AIBO's A + MOCOPI's M and only changes the free
+        // last letter (E -> L), turning SAME into the single sign-on
+        // authentication protocol.
         var WORDS = [
           { num: 1,  dir: "across", r: 0, c: 1, answer: "MAREBITO",  clue: "折口信夫が提唱、共同体外から知識などを持ち込む存在", note: "折口信夫は日本の民俗学者だよ" },
           { num: 2,  dir: "down",   r: 0, c: 3, answer: "REC",       clue: "録画・録音ボタン『◯◯◯』", note: "ハンディカムにもウォークマンにも付いてるやつ" },
@@ -412,29 +429,29 @@
           { num: 4,  dir: "down",   r: 0, c: 5, answer: "BAR",       clue: "テレビとかに置いたりする横長のスピーカー『SOUND ◯◯◯』", note: "弊社も『BRAVIA Theatre ◯◯◯』、出してます！" },
           { num: 5,  dir: "down",   r: 0, c: 8, answer: "ONE",       clue: "Ezra Vogelによる著書『Japan As Number ◯◯◯』", note: "かつて弊社は筆頭格でございました。今に返り咲くわよ！" },
           { num: 6,  dir: "across", r: 1, c: 0, answer: "AFEELA",    clue: "ソニー・ホンダモビリティのEVブランド", note: "少しだけ疲れた…ほんの少し眠るから…このまま手を握っていてくれるか…？" },
-          { num: 7,  dir: "down",   r: 1, c: 7, answer: "XPERIA",    clue: "ソニーのスマートフォンブランド", note: "だから私は。" },
+          { num: 7,  dir: "down",   r: 1, c: 7, answer: "XPERIA",    clue: "ソニーのスマートフォンブランド", note: "だから私は...！" },
           { num: 8,  dir: "down",   r: 2, c: 9, answer: "PSN",       clue: "PlayStation Networkの略称", note: "PlayStation Portalを買ってクラウドゲーミングだ！！" },
           { num: 9,  dir: "across", r: 3, c: 0, answer: "WALKMAN",   clue: "携帯音楽プレーヤーの代名詞となったブランド", note: "英語の辞書にも載ったそうな" },
           { num: 10, dir: "across", r: 4, c: 1, answer: "TRINITRON", clue: "ソニーのブラウン管技術・テレビのブランド", note: "日本企業として初めてアメリカのエミー賞を受賞！" },
           { num: 10, dir: "down",   r: 4, c: 1, answer: "TOIO",      clue: "ソニーのロボットトイ", note: "手のひらサイズのキューブ型ロボットです" },
-          { num: 11, dir: "down",   r: 5, c: 0, answer: "SAME",      clue: "同じ", note: "ただの英単語クイズです" },
-          { num: 12, dir: "down",   r: 5, c: 3, answer: "BOOK",      clue: "本", note: "ただの英単語クイズです" },
+          { num: 11, dir: "down",   r: 5, c: 0, answer: "SAML",      clue: "シングルサインオンの認証プロトコル", note: "何とかかんとか Markup Language" },
+          { num: 12, dir: "down",   r: 5, c: 3, answer: "BOOK",      clue: "ソニーの電子書籍リーダー『Reader』で読む『e◯◯◯◯』", note: "『Reader』、覚えてる？" },
           { num: 13, dir: "across", r: 6, c: 0, answer: "AIBO",      clue: "ソニーの犬型エンタテインメントロボット", note: "わんわんわんわんわん" },
-          { num: 14, dir: "across", r: 6, c: 5, answer: "THANK",     clue: "感謝する", note: "ただの英単語クイズです" },
-          { num: 15, dir: "down",   r: 6, c: 6, answer: "HER",       clue: "彼女の", note: "ただの英単語クイズです" },
-          { num: 16, dir: "down",   r: 6, c: 8, answer: "NOW",       clue: "今", note: "ただの英単語クイズです" },
+          { num: 14, dir: "across", r: 6, c: 5, answer: "SHARE",     clue: "Dualshock 4に搭載された象徴的な機能『◯◯◯◯◯ボタン』", note: "ボタン1つで録画・配信ができた！PS5では『Create』ボタンに進化したよ" },
+          { num: 15, dir: "down",   r: 6, c: 6, answer: "HDR",       clue: "より豊かな明暗を表現できる次世代の映像技術『◯◯◯』", note: "従来の映像規格『SDR』に対して...？" },
+          { num: 16, dir: "down",   r: 6, c: 8, answer: "RAW",       clue: "あとから編集できる未加工データで撮影すること『◯◯◯で撮る』", note: "αのポテンシャルを100%引き出そう！" },
           { num: 17, dir: "across", r: 7, c: 0, answer: "MOCOPI",    clue: "ソニーのモバイルモーションキャプチャ", note: "6つの小型センサーを装着するだけで簡単にフルボディトラッキング！！" },
           { num: 18, dir: "across", r: 8, c: 5, answer: "BROWN",     clue: "典型的な柴犬カラーと言えば？", note: "そうだね、食パン色だね" }
         ];
 
-        // Highlighted cells, in phrase order: SHIBAKEN IS BACK
-        // #8 (the N of SHIBAKEN) is taken from ELFMN: cell [4, 4] is
+        // Highlighted cells, in answer-phrase order.
+        // #8 is taken from ELFMN: cell [4, 4] is
         // the last letter of ELFMN (たて3), crossing TRINITRON.
         // Extracts are spread so no filler word carries more than one:
-        // #2 H is the only H on the board (THANK/HER crossing), so it
+        // #2 H is the only H on the board (SHARE/HDR crossing), so it
         // stays there, but #12 A comes from AFEELA's first letter and
-        // #14 K from BOOK's last letter instead of THANK. The only
-        // other filler extract is #10 S from SAME; the remaining 11
+        // #14 K from BOOK's last letter instead of SHARE. The only
+        // other filler extract is #10 S from SAML; the remaining 11
         // letters all come from related words.
         var EXTRACT = [
           [3, 9], [6, 6], [0, 6], [6, 2], [3, 1], [3, 3], [1, 2],
@@ -699,6 +716,21 @@
 
         function filledCount() { return Object.keys(entries).length; }
 
+        // The answer phrase is assembled from the highlighted cells
+        // at win time, so it never appears as text in the page source
+        // or in link previews.
+        function phraseText() {
+          var letters = EXTRACT.map(function (cell) {
+            return solution[key(cell[0], cell[1])];
+          });
+          var out = [], idx = 0;
+          PHRASE_GROUPS.forEach(function (size) {
+            out.push(letters.slice(idx, idx + size).join(""));
+            idx += size;
+          });
+          return out.join(" ");
+        }
+
         function checkWin() {
           if (filledCount() < totalCells) { won = false; return false; }
           for (var k in solution) {
@@ -706,8 +738,10 @@
           }
           if (!won) {
             won = true;
+            document.getElementById("winPhrase").textContent = phraseText() + "!";
+            document.getElementById("winSub").textContent = "やったね、完成！ 柴犬、帰ってきた。";
             winBanner.classList.add("show");
-            setMessage("全問正解！答えは「SHIBAKEN IS BACK」だよ。", "good");
+            setMessage("全問正解！答えは「" + phraseText() + "」だよ。", "good");
             launchConfetti();
             render();
             kbInput.blur();
@@ -790,6 +824,8 @@
           entries = {}; wrong = {}; correct = {}; hinted = {};
           won = false;
           winBanner.classList.remove("show");
+          document.getElementById("winPhrase").textContent = "";
+          document.getElementById("winSub").textContent = "";
           sel = { r: 0, c: 1 };
           dir = "across";
           setMessage("最初からやり直そう。", "");
