@@ -177,9 +177,8 @@
         .dir-badge { padding: 4px 9px; font-size: 13px; }
         .nav-btn { width: 40px; height: 40px; }
       }
-      /* PC widths: no widening — the clue font drops a touch so the
-         longest clue (よこ1, 25 chars) fits one line inside the
-         normal 800px column. */
+      /* PC widths: no widening — the clue font drops a touch so
+         clues sit comfortably inside the normal 800px column. */
       @media (min-width: 700px) {
         .clue-text { font-size: 14.5px; }
         .clue-note { font-size: 11.5px; }
@@ -473,7 +472,7 @@
 
         // 10 related words (MAREBITO, ELFMN, AFEELA, XPERIA, PSN,
         // WALKMAN, TRINITRON, TOIO, AIBO, MOCOPI) plus only 9 filler
-        // words (REC, BAR, ONE, SAML, BOOK, SHARE, HDR, RAW, BROWN)
+        // words (REC, BAR, ONE, GAME, BOOK, SHARE, HDR, RAW, BROWN)
         // on a 9x10 board. SONY and ALPHA are not used.
         // 68 of 90 cells are filled. Each word may carry a `note`: a
         // small, faint aside shown after the clue text.
@@ -488,12 +487,12 @@
         // prefix), NOW -> RAW (alpha RAW shooting) — the three share
         // free letters, so they swap together. BOOK (? + AIBO's O +
         // MOCOPI's O + extract K) is pinned by its crossings, so only
-        // its clue turned Sony via the Reader e-book. SAML keeps the
-        // pinned S + AIBO's A + MOCOPI's M and only changes the free
-        // last letter (E -> L), turning SAME into the single sign-on
-        // authentication protocol.
+        // its clue turned Sony via the Reader e-book. SAME -> GAME
+        // (『〇〇事業』= ゲーム事業) keeps AIBO's A + MOCOPI's M; its first
+        // letter is no longer the extract S, which moved to SHARE's
+        // first letter instead (see EXTRACT below).
         var WORDS = [
-          { num: 1,  dir: "across", r: 0, c: 1, answer: "MAREBITO",  clue: "折口信夫が提唱、共同体外から知識などを持ち込む存在", note: "折口信夫は日本の民俗学者だよ" },
+          { num: 1,  dir: "across", r: 0, c: 1, answer: "MAREBITO",  clue: "折口信夫が提唱、共同体外から知識などを持ち込む存在", note: "折口信夫は日本の民俗学者だよ。ヒントはURL。" },
           { num: 2,  dir: "down",   r: 0, c: 3, answer: "REC",       clue: "録画・録音ボタン『◯◯◯』", note: "ハンディカムにもウォークマンにも付いてるやつ" },
           { num: 3,  dir: "down",   r: 0, c: 4, answer: "ELFMN",     clue: "6インチ小型空間再現ディスプレイ『◯◯◯-◯◯1』", note: "足かけ6年、我らが王がついに完成させたぞ！！どんなもんじゃい！！🎊㊗️" },
           { num: 4,  dir: "down",   r: 0, c: 5, answer: "BAR",       clue: "テレビとかに置いたりする横長のスピーカー『SOUND ◯◯◯』", note: "弊社も『BRAVIA Theatre ◯◯◯』、出してます！" },
@@ -504,7 +503,7 @@
           { num: 9,  dir: "across", r: 3, c: 0, answer: "WALKMAN",   clue: "携帯音楽プレーヤーの代名詞となったブランド", note: "英語の辞書にも載ったそうな" },
           { num: 10, dir: "across", r: 4, c: 1, answer: "TRINITRON", clue: "ソニーのブラウン管技術・テレビのブランド", note: "日本企業として初めてアメリカのエミー賞を受賞！" },
           { num: 10, dir: "down",   r: 4, c: 1, answer: "TOIO",      clue: "ソニーのロボットトイ", note: "手のひらサイズのキューブ型ロボットです" },
-          { num: 11, dir: "down",   r: 5, c: 0, answer: "SAML",      clue: "シングルサインオンの認証プロトコル", note: "何とかかんとか Markup Language" },
+          { num: 11, dir: "down",   r: 5, c: 0, answer: "GAME",      clue: "90年代エレキ「おい久夛良木！『〇〇事業』なんて認めんぞ！」", note: "2020年代：グループ全体『〇〇事業』様、いつもありがとうございます！！" },
           { num: 12, dir: "down",   r: 5, c: 3, answer: "BOOK",      clue: "ソニーの電子書籍リーダー『Reader』で読む『e◯◯◯◯』", note: "『Reader』、覚えてる？" },
           { num: 13, dir: "across", r: 6, c: 0, answer: "AIBO",      clue: "ソニーの犬型エンタテインメントロボット", note: "わんわんわんわんわん" },
           { num: 14, dir: "across", r: 6, c: 5, answer: "SHARE",     clue: "Dualshock 4に搭載された象徴的な機能『◯◯◯◯◯ボタン』", note: "ボタン1つで録画・配信ができた！PS5では『Create』ボタンに進化したよ" },
@@ -517,15 +516,16 @@
         // Highlighted cells, in answer-phrase order.
         // #8 is taken from ELFMN: cell [4, 4] is
         // the last letter of ELFMN (たて3), crossing TRINITRON.
-        // Extracts are spread so no filler word carries more than one:
         // #2 H is the only H on the board (SHARE/HDR crossing), so it
-        // stays there, but #12 A comes from AFEELA's first letter and
-        // #14 K from BOOK's last letter instead of SHARE. The only
-        // other filler extract is #10 S from SAML; the remaining 11
-        // letters all come from related words.
+        // stays there. The two S extracts were swapped at the
+        // author's request: #1 is now SHARE's first letter [6, 5]
+        // (so SHARE carries both #1 and #2) and #10 is PSN's middle
+        // letter [3, 9]. Both are S, so the phrase is unchanged.
+        // The only other filler extract is #14 K from BOOK; the
+        // remaining 11 letters all come from related words.
         var EXTRACT = [
-          [3, 9], [6, 6], [0, 6], [6, 2], [3, 1], [3, 3], [1, 2],
-          [4, 4], [7, 5], [5, 0], [0, 5], [1, 0], [7, 2], [8, 3]
+          [6, 5], [6, 6], [0, 6], [6, 2], [3, 1], [3, 3], [1, 2],
+          [4, 4], [7, 5], [3, 9], [0, 5], [1, 0], [7, 2], [8, 3]
         ];
         var PHRASE_GROUPS = [8, 2, 4];
 
