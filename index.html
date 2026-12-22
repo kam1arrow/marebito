@@ -38,6 +38,10 @@
         --bad: #c62f3b;
         --bad-bg: #fde3e5;
         --block: #232d38;
+        --wall-a: #7a8592;
+        --wall-b: #ffffff;
+        --wall-edge: #46515c;
+        --wall-t: 8px;
         --shadow: 0 10px 30px rgba(20, 26, 33, 0.12);
       }
       @media (prefers-color-scheme: dark) {
@@ -60,6 +64,9 @@
           --bad: #ff8a94;
           --bad-bg: #472227;
           --block: #05080c;
+          --wall-a: #93a1ae;
+          --wall-b: #eef2f6;
+          --wall-edge: #c3ced9;
           --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
         }
       }
@@ -205,10 +212,15 @@
       @media (max-width: 560px) { .panel { padding: 10px 8px; border-radius: 14px; } }
 
       .board {
+        position: relative;
         display: grid;
         grid-template-columns: repeat(10, 1fr);
         gap: 2px;
+        /* A whole number of pixels per column, so every cell is the
+           same size and all corners land on the same pixel grid
+           instead of alternating 1px wider / narrower columns. */
         width: 100%;
+        width: round(down, 100%, 10px);
         max-width: 720px;
         margin: 0 auto;
       }
@@ -223,7 +235,18 @@
         scroll-margin: 170px 0 50px;
         -webkit-tap-highlight-color: transparent;
       }
-      .cell.empty { border-color: var(--block); background: var(--block); pointer-events: none; }
+      /* Block (empty) cells are sharp-cornered squares, unlike the
+         rounded letter cells, so they read as solid blocks. The
+         script gives each block a -1px margin on every side that
+         faces another cell, stretching it halfway across the 2px
+         gap: neighbouring blocks then meet with no white slit,
+         and every block corner lands exactly on the grid
+         intersection where the walls also end and turn. Sides on
+         the board's outer edge keep no margin, so those corners
+         stay flush with the letter cells beside them. Height
+         comes from stretching in the row, not the aspect ratio,
+         so the vertical margins can grow the block too. */
+      .cell.empty { border-color: var(--block); background: var(--block); border-radius: 0; pointer-events: none; aspect-ratio: auto; }
       .cell.extract { background: var(--extract); border-color: color-mix(in srgb, var(--extract) 70%, var(--ink)); }
       .cell.in-word { background: var(--word-hl); border-color: color-mix(in srgb, var(--indigo) 45%, var(--line)); }
       .cell.extract.in-word { background: color-mix(in srgb, var(--extract) 55%, var(--word-hl)); }
@@ -268,17 +291,64 @@
       }
 
       /* Walls between filled cells that no word connects, so a word's
-         end doesn't look like it continues into the next cell. */
-      .cell.wall-r::before, .cell.wall-b::after {
-        content: ""; position: absolute; z-index: 3;
-        background: var(--ink); border-radius: 999px;
+         end doesn't look like it continues into the next cell.
+         Sharp-cornered bars of grey-and-white diagonal stripes,
+         centred on the boundary between the two cells, so the break
+         reads at a glance against white, yellow, and highlighted
+         cells alike. Each bar runs the full width (or height) of a
+         letter cell plus the 2px gap, and collinear bars are merged
+         into one run (see the script), so walls meet each other —
+         and the black block cells — instead of stopping short with
+         a gap at every cell corner. Where a run turns into a
+         perpendicular wall it extends half its thickness past the
+         grid intersection, flush with that wall's outer edge, so
+         the corner is a clean square with no step; where it meets
+         a black block it ends exactly at the block's corner point
+         on the intersection. The script positions each run by its
+         centre line; the translate centres the bar's thickness on
+         that boundary. */
+      .wall {
+        position: absolute; z-index: 3;
+        border-radius: 0;
+        background: repeating-linear-gradient(
+          45deg,
+          var(--wall-a) 0, var(--wall-a) 3px,
+          var(--wall-b) 3px, var(--wall-b) 6px
+        );
         pointer-events: none;
       }
-      .cell.wall-r::before { top: 3px; bottom: 3px; right: -5px; width: 5px; }
-      .cell.wall-b::after { left: 3px; right: 3px; bottom: -5px; height: 5px; }
+      /* Only the long sides are outlined; an end that joins another
+         wall or a black cell stays open so the join is seamless,
+         while a free end gets a cap (cap-start / cap-end). */
+      .wall.v {
+        width: var(--wall-t); transform: translateX(-50%);
+        border-left: 1px solid var(--wall-edge);
+        border-right: 1px solid var(--wall-edge);
+      }
+      .wall.h {
+        height: var(--wall-t); transform: translateY(-50%);
+        border-top: 1px solid var(--wall-edge);
+        border-bottom: 1px solid var(--wall-edge);
+      }
+      .wall.v.cap-start { border-top: 1px solid var(--wall-edge); }
+      .wall.v.cap-end { border-bottom: 1px solid var(--wall-edge); }
+      .wall.h.cap-start { border-left: 1px solid var(--wall-edge); }
+      .wall.h.cap-end { border-right: 1px solid var(--wall-edge); }
+      /* A borderless core, exactly the bar's interior, is laid over
+         every run after all the outlined bars. Where two walls join,
+         each core covers the other's outline crossing the join, so
+         the stripes run through the corner uninterrupted and only
+         the outer perimeter of the joined shape stays outlined. */
+      .wall.core.v { width: calc(var(--wall-t) - 2px); border: 0; }
+      .wall.core.h { height: calc(var(--wall-t) - 2px); border: 0; }
+      /* Keep the extract number readable where a wall passes its corner. */
+      .cell .extract-num { z-index: 4; }
       @media (max-width: 560px) {
-        .cell.wall-r::before { top: 2px; bottom: 2px; right: -4.5px; width: 4px; }
-        .cell.wall-b::after { left: 2px; right: 2px; bottom: -4.5px; height: 4px; }
+        /* Slightly thinner bars on phones; the stripes stay the
+           same size, and centring is unaffected (translate). The
+           script reads the same variable for its corner
+           extensions, so corners stay flush at this thickness. */
+        :root { --wall-t: 7px; }
       }
 
       .win-banner {
@@ -505,6 +575,13 @@
                 var empty = document.createElement("div");
                 empty.className = "cell empty";
                 empty.setAttribute("aria-hidden", "true");
+                // Stretch halfway across the gap toward every
+                // neighbouring cell, so block corners land on the
+                // grid intersections (see .cell.empty).
+                if (r > 0) empty.style.marginTop = "-1px";
+                if (r < ROWS - 1) empty.style.marginBottom = "-1px";
+                if (c > 0) empty.style.marginLeft = "-1px";
+                if (c < COLS - 1) empty.style.marginRight = "-1px";
                 boardEl.appendChild(empty);
                 return;
               }
@@ -513,23 +590,6 @@
               el.className = "cell";
               el.setAttribute("role", "gridcell");
               if (extractNum[k]) el.classList.add("extract");
-              // Wall on any side where the neighbouring cell is filled
-              // but no word runs across the boundary (e.g. below REC,
-              // where WALKMAN's K sits underneath). Only right/bottom
-              // are needed: every boundary is some cell's right or
-              // bottom side.
-              var rightWords = cellWords[key(r, c + 1)];
-              if (solution[key(r, c + 1)] &&
-                  !(cellWords[k].across && rightWords &&
-                    cellWords[k].across === rightWords.across)) {
-                el.classList.add("wall-r");
-              }
-              var belowWords = cellWords[key(r + 1, c)];
-              if (solution[key(r + 1, c)] &&
-                  !(cellWords[k].down && belowWords &&
-                    cellWords[k].down === belowWords.down)) {
-                el.classList.add("wall-b");
-              }
               var label = (r + 1) + "行" + (c + 1) + "列";
               if (clueNums[k]) label += "、" + clueNums[k] + "番の始まり";
               if (extractNum[k]) label += "、答えの" + extractNum[k] + "文字目";
@@ -558,6 +618,147 @@
             })(r, c);
           }
         }
+
+        // Build walls: a wall sits on any boundary between two filled
+        // cells that no word runs across (e.g. below REC, where
+        // WALKMAN's K sits underneath). Collinear walls are merged
+        // into a single run spanning the full width/height of every
+        // cell it passes, plus the 2px gaps, so consecutive walls
+        // connect instead of leaving a break at each cell corner.
+        // How far a run's end reaches past the last cell depends on
+        // what it joins, so every corner lines up exactly:
+        // - a perpendicular wall: 1px to the grid intersection (the
+        //   centre of the gap) plus half the wall thickness, ending
+        //   flush with that wall's outer edge — a square corner
+        //   with no step in either direction;
+        // - a black block: 1px to the intersection, where the
+        //   block's stretched corner sits, so the wall's end face
+        //   meets the block exactly at its corner point;
+        // - nothing: 1px to the intersection, capped with an
+        //   outline, so the free end aligns with the grid too.
+        (function buildWalls() {
+          var wallR = {}; // "r,c": wall between (r,c) and (r,c+1)
+          var wallB = {}; // "r,c": wall between (r,c) and (r+1,c)
+          for (var r = 0; r < ROWS; r++) {
+            for (var c = 0; c < COLS; c++) {
+              var k = key(r, c);
+              if (!solution[k]) continue;
+              var rightWords = cellWords[key(r, c + 1)];
+              if (solution[key(r, c + 1)] &&
+                  !(cellWords[k].across && rightWords &&
+                    cellWords[k].across === rightWords.across)) {
+                wallR[k] = true;
+              }
+              var belowWords = cellWords[key(r + 1, c)];
+              if (solution[key(r + 1, c)] &&
+                  !(cellWords[k].down && belowWords &&
+                    cellWords[k].down === belowWords.down)) {
+                wallB[k] = true;
+              }
+            }
+          }
+          function isBlock(r, c) {
+            return r >= 0 && r < ROWS && c >= 0 && c < COLS &&
+              !solution[key(r, c)];
+          }
+          // Cell geometry as calc() strings. The grid has 10 columns
+          // and 9 rows with 2px gaps, so a cell is (100% - 18px) / 10
+          // wide and (100% - 16px) / 9 tall; percentages in left/width
+          // resolve against the board's width and in top/height
+          // against its height, which keeps runs aligned at any size.
+          // px arguments are CSS length expressions (without the
+          // outer calc), so an end extension can include half the
+          // wall thickness via var(--wall-t).
+          function colExpr(n, px) {
+            return "calc((100% - 18px) / 10 * " + n + " + (" + px + "))";
+          }
+          function rowExpr(n, px) {
+            return "calc((100% - 16px) / 9 * " + n + " + (" + px + "))";
+          }
+          function extExpr(perpendicular) {
+            return perpendicular ? "(1px + var(--wall-t) / 2)" : "1px";
+          }
+          var bases = [], cores = [];
+          function addRun(vertical, centre, startN, startPx, lenN, lenPx,
+                          capStart, capEnd) {
+            var base = document.createElement("div");
+            base.className = "wall " + (vertical ? "v" : "h") +
+              (capStart ? " cap-start" : "") + (capEnd ? " cap-end" : "");
+            base.setAttribute("aria-hidden", "true");
+            var core = document.createElement("div");
+            core.className = "wall core " + (vertical ? "v" : "h");
+            core.setAttribute("aria-hidden", "true");
+            // The core stops 1px short of a capped end so the cap
+            // outline shows; at a joined end it runs full length to
+            // cover the other wall's outline crossing the join.
+            var coreStartPx = startPx + (capStart ? " + 1px" : "");
+            var coreLenPx = lenPx + (capStart ? " - 1px" : "") +
+              (capEnd ? " - 1px" : "");
+            if (vertical) {
+              base.style.left = centre;
+              base.style.top = rowExpr(startN, startPx);
+              base.style.height = rowExpr(lenN, lenPx);
+              core.style.left = centre;
+              core.style.top = rowExpr(startN, coreStartPx);
+              core.style.height = rowExpr(lenN, coreLenPx);
+            } else {
+              base.style.top = centre;
+              base.style.left = colExpr(startN, startPx);
+              base.style.width = colExpr(lenN, lenPx);
+              core.style.top = centre;
+              core.style.left = colExpr(startN, coreStartPx);
+              core.style.width = colExpr(lenN, coreLenPx);
+            }
+            bases.push(base);
+            cores.push(core);
+          }
+          // Vertical runs, one boundary column at a time.
+          for (var c = 0; c < COLS - 1; c++) {
+            var r = 0;
+            while (r < ROWS) {
+              if (!wallR[key(r, c)]) { r++; continue; }
+              var r1 = r;
+              while (r < ROWS && wallR[key(r, c)]) r++;
+              var r2 = r - 1, len = r2 - r1 + 1;
+              var topBlack = isBlock(r1 - 1, c) || isBlock(r1 - 1, c + 1);
+              var botBlack = isBlock(r2 + 1, c) || isBlock(r2 + 1, c + 1);
+              var topPerp = wallB[key(r1 - 1, c)] || wallB[key(r1 - 1, c + 1)];
+              var botPerp = wallB[key(r2, c)] || wallB[key(r2, c + 1)];
+              var extTop = extExpr(topPerp);
+              var extBot = extExpr(botPerp);
+              addRun(true,
+                // Centre of the gap between columns c and c+1.
+                colExpr(c + 1, (2 * c + 1) + "px"),
+                r1, 2 * r1 + "px - " + extTop,
+                len, 2 * (len - 1) + "px + " + extTop + " + " + extBot,
+                !(topBlack || topPerp), !(botBlack || botPerp));
+            }
+          }
+          // Horizontal runs, one boundary row at a time.
+          for (var r = 0; r < ROWS - 1; r++) {
+            var c = 0;
+            while (c < COLS) {
+              if (!wallB[key(r, c)]) { c++; continue; }
+              var c1 = c;
+              while (c < COLS && wallB[key(r, c)]) c++;
+              var c2 = c - 1, len = c2 - c1 + 1;
+              var leftBlack = isBlock(r, c1 - 1) || isBlock(r + 1, c1 - 1);
+              var rightBlack = isBlock(r, c2 + 1) || isBlock(r + 1, c2 + 1);
+              var leftPerp = wallR[key(r, c1 - 1)] || wallR[key(r + 1, c1 - 1)];
+              var rightPerp = wallR[key(r, c2)] || wallR[key(r + 1, c2)];
+              var extLeft = extExpr(leftPerp);
+              var extRight = extExpr(rightPerp);
+              addRun(false,
+                // Centre of the gap between rows r and r+1.
+                rowExpr(r + 1, (2 * r + 1) + "px"),
+                c1, 2 * c1 + "px - " + extLeft,
+                len, 2 * (len - 1) + "px + " + extLeft + " + " + extRight,
+                !(leftBlack || leftPerp), !(rightBlack || rightPerp));
+            }
+          }
+          bases.forEach(function (el) { boardEl.appendChild(el); });
+          cores.forEach(function (el) { boardEl.appendChild(el); });
+        })();
 
         // Build phrase slots
         var slotEls = [];
